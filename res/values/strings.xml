@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NST Hello</string>
+    <string name="hello">Hello, World!</string>
+    <string name="subtitle">from your Nook Simple Touch</string>
+    <string name="tap_me">Tap me</string>
+    <string name="close">Close</string>
+    <string name="taps_zero">Tap the button, or press a page-turn key.</string>
+    <string name="taps_format">Taps: %d</string>
+</resources>

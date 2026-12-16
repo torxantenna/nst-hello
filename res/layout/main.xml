@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain black on white with no animation: what e-ink shows best. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="32dip"
+    android:background="#FFFFFFFF">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/hello"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        android:textColor="#FF000000" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dip"
+        android:text="@string/subtitle"
+        android:textSize="22sp"
+        android:textColor="#FF000000" />
+
+    <TextView
+        android:id="@+id/counter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dip"
+        android:gravity="center"
+        android:text="@string/taps_zero"
+        android:textSize="20sp"
+        android:textColor="#FF000000" />
+
+    <Button
+        android:id="@+id/tap_button"
+        android:layout_width="240dip"
+        android:layout_height="72dip"
+        android:layout_marginTop="24dip"
+        android:text="@string/tap_me"
+        android:textSize="24sp" />
+
+    <!-- The NST has no hardware Back key, so give the user a way out. -->
+    <Button
+        android:id="@+id/close_button"
+        android:layout_width="240dip"
+        android:layout_height="72dip"
+        android:layout_marginTop="16dip"
+        android:text="@string/close"
+        android:textSize="24sp" />
+</LinearLayout>

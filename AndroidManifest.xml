@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.nsthello"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <!-- Nook Simple Touch runs Android 2.1 (Eclair, API level 7). -->
+    <uses-sdk android:minSdkVersion="7" android:targetSdkVersion="7" />
+
+    <!-- The NST screen is 600x800 at ~167 dpi (reported as mdpi). -->
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:anyDensity="true" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@android:drawable/sym_def_app_icon">
+        <activity
+            android:name=".HelloActivity"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Light.NoTitleBar"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
