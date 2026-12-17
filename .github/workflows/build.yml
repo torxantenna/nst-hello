@@ -1,0 +1,111 @@
+# Builds the APK on every push. On main only, a second job signs it with the
+# release key, which is kept in the "release" environment's secrets.
+#
+# Set-up (once, in the repository's Settings, see README "Release signing"):
+#   Environments > New environment "release"
+#     Deployment branches and tags: Selected branches > add "main"
+#     Environment secrets: KEYSTORE_BASE64, KEY_ALIAS, KEY_PASSWORD
+#
+# The branch rule matters: without it, a workflow edited on any branch could
+# claim the environment and read the key. With it, only code merged into main
+# can.
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_TOOLS: "35.0.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android SDK packages
+        run: >
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "build-tools;$BUILD_TOOLS" "platforms;android-7"
+
+      # Signs with a throwaway key made on the runner: fine for testing,
+      # but each run's key differs, so these can't update each other.
+      - name: Build
+        run: BUILD_TOOLS_VERSION="$BUILD_TOOLS" ./build.sh
+
+      - name: Upload test-key APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nst-hello-test-key
+          path: build/nst-hello.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nst-hello-unsigned
+          path: build/nst-hello-unsigned.apk
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      # No checkout: this job runs no code from the repository, only the
+      # steps below, so the key is never exposed to build scripts.
+      - uses: actions/download-artifact@v4
+        with:
+          name: nst-hello-unsigned
+
+      - name: Install apksigner
+        run: >
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "build-tools;$BUILD_TOOLS"
+
+      - name: Sign with the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Set KEYSTORE_BASE64, KEY_ALIAS and KEY_PASSWORD in the 'release' environment's secrets."
+            exit 1
+          fi
+          ks="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
+
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          # Android 2.1 needs v1 (JAR) signing with SHA-1 digests only.
+          "$bt/apksigner" sign \
+            --min-sdk-version 7 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled false \
+            --v3-signing-enabled false \
+            --ks "$ks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEY_PASS --key-pass env:KEY_PASS \
+            --out nst-hello.apk \
+            nst-hello-unsigned.apk
+
+          "$bt/apksigner" verify --min-sdk-version 7 --print-certs nst-hello.apk \
+            | tee certs.txt
+          {
+            echo "### Signed with the release key"
+            echo '```'
+            grep -E 'certificate (DN|SHA-256 digest)' certs.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nst-hello-signed
+          path: nst-hello.apk
+          if-no-files-found: error

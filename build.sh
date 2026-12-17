@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds build/nst-hello.apk for the Nook Simple Touch (Android 2.1, API 7).
+# Builds build/nst-hello.apk for the Nook Simple Touch (Android 2.1, API 7),
+# plus build/nst-hello-unsigned.apk for signing elsewhere (as CI does).
 #
 # The Android Gradle plugin no longer supports minSdkVersion 7, so this
 # drives the SDK tools directly: aapt -> javac -> d8 -> zipalign -> apksigner.
@@ -39,6 +40,9 @@ OUT=build
 KEYSTORE="${KEYSTORE:-$OUT/debug.keystore}"
 KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 KEY_PASS="${KEY_PASS:-android}"
+# Passwords reach keytool and apksigner through the environment, not the
+# command line, where other users of the machine could read them.
+export KEY_PASS
 
 rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
@@ -75,8 +79,8 @@ echo "==> Packaging"
 if [ ! -f "$KEYSTORE" ]; then
     echo "==> Creating debug keystore $KEYSTORE"
     keytool -genkeypair -noprompt \
-        -keystore "$KEYSTORE" -storepass "$KEY_PASS" \
-        -alias "$KEY_ALIAS" -keypass "$KEY_PASS" \
+        -keystore "$KEYSTORE" -storepass:env KEY_PASS \
+        -alias "$KEY_ALIAS" -keypass:env KEY_PASS \
         -keyalg RSA -keysize 2048 -sigalg SHA1withRSA -validity 10000 \
         -dname "CN=Android Debug,O=Android,C=US"
 fi
@@ -91,9 +95,10 @@ echo "==> Signing"
     --v2-signing-enabled false \
     --v3-signing-enabled false \
     --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
-    --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" \
+    --ks-pass env:KEY_PASS --key-pass env:KEY_PASS \
     --out "$OUT/nst-hello.apk" \
     "$OUT/aligned.apk"
 
-rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk" "$OUT/nst-hello.apk.idsig"
-echo "==> Built $OUT/nst-hello.apk"
+mv "$OUT/aligned.apk" "$OUT/nst-hello-unsigned.apk"
+rm -f "$OUT/unsigned.apk" "$OUT/nst-hello.apk.idsig"
+echo "==> Built $OUT/nst-hello.apk (and $OUT/nst-hello-unsigned.apk)"
